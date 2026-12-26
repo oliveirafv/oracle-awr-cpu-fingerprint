@@ -2,7 +2,7 @@
 -- 05_cpu_per_buffer_get.sql
 -- Step 5: CPU microseconds per buffer get, same SQL_ID and same plan, T2 vs AT.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @05_cpu_per_buffer_get.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir

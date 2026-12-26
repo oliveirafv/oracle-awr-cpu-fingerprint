@@ -2,7 +2,7 @@
 -- 03_io_latency_by_window.sql
 -- Step 3: rule out storage. Average latency per I/O event, per window and instance.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @03_io_latency_by_window.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir

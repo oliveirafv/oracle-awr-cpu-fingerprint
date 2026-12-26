@@ -6,7 +6,7 @@
 # from rotated /var/log/messages files, plain or gzipped.
 # Run    : as root, on each node:  bash cpu_boot_history.sh
 # Output : stdout and ${OUT_DIR:-./logs}/cpu_boot_history_<host>_<timestamp>.log
-# Nature : READ ONLY
+# Nature : READ ONLY. Writes only its own log under OUT_DIR.
 # =====================================================================
 DIR=${OUT_DIR:-./logs}
 DT=$(date +%Y%m%d_%H%M%S)

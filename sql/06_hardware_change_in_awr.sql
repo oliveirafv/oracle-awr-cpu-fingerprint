@@ -2,7 +2,7 @@
 -- 06_hardware_change_in_awr.sql
 -- Step 6: what the database recorded about its own hardware (CPUs, sockets, memory, CPU_COUNT).
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @06_hardware_change_in_awr.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir

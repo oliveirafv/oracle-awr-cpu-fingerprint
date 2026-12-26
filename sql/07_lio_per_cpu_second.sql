@@ -2,7 +2,7 @@
 -- 07_lio_per_cpu_second.sql
 -- Step 6 (cont.): logical reads per CPU second, hour by hour and before/after change_snap.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @07_lio_per_cpu_second.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir
@@ -16,7 +16,8 @@ SET ECHO ON TIMING ON LINES 250 PAGES 5000
 COL hora    FOR A11
 COL periodo FOR A16
 
--- Mileage: how many logical reads one second of DB CPU buys.
+-- Mileage: how many logical reads one second of CPU buys (statistic
+-- "CPU used by this session", in centiseconds, not the DB CPU time model).
 -- Its inverse is CPU per logical read. Only hours with > 600 s of CPU.
 -- 1) hour by hour
 WITH s AS (

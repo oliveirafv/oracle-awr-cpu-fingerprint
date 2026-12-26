@@ -2,7 +2,7 @@
 -- 04_host_cpu_by_window.sql
 -- Step 4: rule out a busy box. Host CPU utilization, load and CPU waits per window.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @04_host_cpu_by_window.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir

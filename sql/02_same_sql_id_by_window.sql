@@ -2,7 +2,7 @@
 -- 02_same_sql_id_by_window.sql
 -- Step 2: is it the same code? INSERTs per target table, load user and window, by SQL_ID.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @02_same_sql_id_by_window.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir
@@ -36,14 +36,20 @@ WITH st AS (
   AND    parsing_schema_name LIKE '&load_users'
 ),
 tx AS (
+  -- One row per SQL_ID. DBA_HIST_SQLTEXT keeps one row per CON_DBID, so a
+  -- statement that ran in the old and in the new PDB has two rows there.
+  -- The first version joined on SQL_ID without this GROUP BY and doubled
+  -- EXECS, LINHAS and ELA_S for those statements (LPS was not affected).
   SELECT sql_id,
-         UPPER(REGEXP_SUBSTR(DBMS_LOB.SUBSTR(sql_text, 400, 1),
-               'INTO\s+([A-Za-z0-9_$#."]+)', 1, 1, 'i', 1)) tabela,
-         CASE WHEN DBMS_LOB.INSTR(UPPER(sql_text), '&pkg_mark_v3') > 0 THEN 'V3'
-              WHEN DBMS_LOB.INSTR(UPPER(sql_text), '&pkg_mark_v2') > 0 THEN 'V2'
-              ELSE '-' END pkg
+         MAX(UPPER(REGEXP_SUBSTR(DBMS_LOB.SUBSTR(sql_text, 400, 1),
+               'INTO\s+([A-Za-z0-9_$#."]+)', 1, 1, 'i', 1))) tabela,
+         MAX(CASE WHEN DBMS_LOB.INSTR(UPPER(sql_text), '&pkg_mark_v3') > 0 THEN 'V3'
+                  WHEN DBMS_LOB.INSTR(UPPER(sql_text), '&pkg_mark_v2') > 0 THEN 'V2'
+                  ELSE '-' END) pkg
   FROM   dba_hist_sqltext
   WHERE  UPPER(DBMS_LOB.SUBSTR(sql_text, 40, 1)) LIKE '%INSERT%'
+  AND    con_dbid IN (&con_dbids)
+  GROUP  BY sql_id
 ),
 a AS (
   SELECT tx.tabela, st.schema, st.janela, st.sql_id, MAX(tx.pkg) pkg,

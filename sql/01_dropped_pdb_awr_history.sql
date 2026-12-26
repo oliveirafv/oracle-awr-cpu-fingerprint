@@ -2,7 +2,7 @@
 -- 01_dropped_pdb_awr_history.sql
 -- Step 1: find the AWR history of a PDB that was dropped and recreated.
 -- Run    : CDB$ROOT, as SYSDBA, from this folder:  sqlplus / as sysdba @01_dropped_pdb_awr_history.sql
--- Nature : READ ONLY. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
+-- Nature : READ ONLY in the database. Writes only its own spool log. Requires the Oracle Diagnostics Pack (DBA_HIST_*).
 -- =====================================================================
 @@00_params.sql
 HOST mkdir -p &spool_dir

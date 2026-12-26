@@ -6,8 +6,8 @@ SQL and shell scripts behind the Oracle4us post
 A PDB consolidation ran slower than its two rehearsals, with the same code and
 the same plans. These scripts are the path I followed to prove the database was
 innocent and that the VM had moved, during a resize, to an ESXi host with a
-slower CPU: same `SQL_ID`, same `PLAN_HASH_VALUE`, same gets per row, and about
-1.9x more CPU per buffer get.
+slower CPU: same `SQL_ID`, same `PLAN_HASH_VALUE`, same gets per row, and 60%
+to 80% more CPU per buffer get, about 1.9x across the whole instance.
 
 The idea fits in one line: **CPU microseconds per buffer get, per `SQL_ID` and
 plan, is a hardware fingerprint you can read from AWR.** Capture it in a
@@ -29,8 +29,13 @@ rehearsal, compare it on the real run.
 | VMware | `os/cpu_check_nodes.sh` | One line per node: CPU brand, vCPU shape, clock |
 | VMware | `os/hotadd_numa_check.sh` | One line per node: CPU Hot Add on? NUMA nodes seen by the guest |
 
-Everything is **read only**: SELECTs against the dictionary and AWR, and OS
-commands that only read. Nothing creates, alters or drops anything.
+Everything is **read only** in the database and on the OS: SELECTs against the
+dictionary and AWR, and OS commands that only read. Nothing creates, alters or
+drops anything in the database. The only files the scripts write are their own
+logs: the SQL scripts create `spool_dir` if it does not exist and spool each run
+to a new timestamped file there; `cpu_boot_history.sh` and `cpu_diag.sh` write
+to `${OUT_DIR:-./logs}`. Review those logs before sharing them: they carry host
+names, kernel parameters and process names.
 
 ## Licensing
 
@@ -54,6 +59,7 @@ you can read them next to the outputs published there:
 | `pdb_name`, `load_users` | the PDB and the parsing schema pattern of the workload |
 | `inst` | instance for the hourly mileage in script 07 |
 | `label_before`, `label_after` | labels for the two periods in script 07 |
+| `pkg_mark_v2`, `pkg_mark_v3` | text that marks the version of the loader package in script 02 (adapt or ignore) |
 | `spool_dir` | where the logs go; each run spools to a new timestamped file |
 
 Then, from the `sql` folder, connected to `CDB$ROOT` as SYSDBA:
@@ -63,9 +69,20 @@ cd sql
 sqlplus / as sysdba @05_cpu_per_buffer_get.sql
 ```
 
-The OS scripts run as root on each node (`cpu_boot_history.sh`,
-`cpu_diag.sh`) or from a jump host with key-based ssh to the nodes
-(`cpu_check_nodes.sh dbnode1 dbnode2`, `hotadd_numa_check.sh dbnode1 dbnode2`).
+The OS scripts run as root on each node, or from a jump host with key-based ssh
+to the nodes. From the root of the repository:
+
+```
+bash os/cpu_boot_history.sh
+bash os/cpu_diag.sh
+bash os/cpu_check_nodes.sh dbnode1 dbnode2
+bash os/hotadd_numa_check.sh dbnode1 dbnode2
+```
+
+`OUT_DIR` changes where `cpu_boot_history.sh` and `cpu_diag.sh` write their log.
+`cpu_diag.sh` also accepts `CHANGE_FROM` and `CHANGE_TO` (for example
+`CHANGE_FROM="2026-10-09 13:30" CHANGE_TO="2026-10-09 15:30"`) to look at the
+journal around the time of the suspected change.
 
 ## Reading the outputs
 
@@ -90,11 +107,20 @@ Two things the post explains in detail and worth keeping in mind here:
 
 - Whole-instance ratios (script 07) swing with the workload mix of each hour.
   The per-statement comparison of script 05, same `SQL_ID` and same plan, is
-  the fair one.
+  the fair one. PL/SQL calls (`PHV` 0) and statements whose gets per row moved
+  between the windows are not clean comparisons; look at the others first.
 - `lscpu` shows the CPU the VM saw at its last power-on. After a vMotion it can
   be stale until a power off / power on on the destination host. On clusters
-  with EVC, the `Model:` line is not proof either; the brand string, the clock
-  and the cache sizes are.
+  with EVC, the `Model:` line is not proof either. The brand string and the
+  cache sizes are better tells, but they also come from the last power-on;
+  `vmware-toolbox-cmd stat speed` shows the clock the hypervisor reports now.
+
+## Changes
+
+- 26 Dec 2026: script 02 reads one text per `SQL_ID`. The first version joined
+  `DBA_HIST_SQLTEXT` on `SQL_ID` alone and, for statements that ran in both the
+  old and the new PDB, doubled `EXECS`, `LINHAS` and `ELA_S`. `LPS` was not
+  affected. The output published in the post comes from the first version.
 
 ## Tested on
 

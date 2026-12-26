@@ -9,7 +9,7 @@
 #          optional: CHANGE_FROM="2026-10-09 13:30" CHANGE_TO="2026-10-09 15:30" bash cpu_diag.sh
 # Output : stdout and ${OUT_DIR:-./logs}/cpu_diag_<host>_<timestamp>.log
 # Time   : about 2 minutes (vmstat/mpstat samples)
-# Nature : READ ONLY
+# Nature : READ ONLY. Writes only its own log under OUT_DIR.
 # =====================================================================
 DIR=${OUT_DIR:-./logs}
 DT=$(date +%Y%m%d_%H%M%S)
@@ -64,7 +64,7 @@ run tuned-adm active
 systemctl is-active irqbalance 2>/dev/null
 
 sec "07 MEMORY, HUGEPAGES AND THP"
-run free -g
+run free -mt
 grep -E 'MemTotal|MemFree|MemAvailable|HugePages_|Hugepagesize|AnonHugePages|PageTables|Shmem:' /proc/meminfo
 echo "-- THP enabled: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null)"
 echo "-- THP defrag : $(cat /sys/kernel/mm/transparent_hugepage/defrag 2>/dev/null)"
